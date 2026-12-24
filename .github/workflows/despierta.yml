@@ -1,0 +1,19 @@
+# El plan gratuito de Supabase duerme los proyectos sin visitas durante una semana. Esto lee la galería dos veces al día.
+name: Mantener despierta la galería
+on:
+  schedule:
+    - cron: '23 5,17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer las obras y los ajustes
+        run: |
+          url=$(sed -nE "s/.*url: '([^']*)'.*/\1/p" config.js); clave=$(sed -nE "s/.*clave: '([^']*)'.*/\1/p" config.js)
+          test -n "$url" || { echo "config.js aún está vacío"; exit 0; }
+          for t in obras ajustes; do curl -fsS --retry 3 --max-time 30 -o /dev/null -w "$t %{http_code}\n" "$url/rest/v1/$t?select=*&limit=5" -H "apikey: $clave"; done

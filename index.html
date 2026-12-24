@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es" data-estilo="gestual">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matiz, galería viva</title>
+<meta name="claude:search" content="Galería de arte interactiva donde cada cuadro cambia el estilo de toda la página: pared, mural, luz, suelo y tipografía salen de sus colores. Las visitas eligen una obra y leen debajo su historia, sus datos y su teoría del color. La artista tiene un panel propio para subir obras, escribir su ficha, elegir la armonía y la luz de cada sala y editar su nombre y su mensaje. También: museo virtual, portafolio de artista, sala de exposiciones.">
+<meta name="description" content="Una galería donde cada cuadro ilumina y pinta la sala con sus propios colores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Elsie+Swash+Caps:wght@900&family=Figtree:wght@400;500;600;700&family=Gwendolyn:wght@700&family=Knewave&family=Lilita+One&family=Unbounded:wght@700&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- Panel de la artista: las visitas nunca lo ven, y el servidor tampoco les deja guardar nada -->
+<section class="panel" id="panel" aria-labelledby="p-t">
+  <div class="p-cab">
+    <div><h1 id="p-t">Panel de la artista</h1><p id="nota-guardado"></p></div>
+    <div class="p-botones"><button class="suave" id="salir" type="button" hidden>Cerrar sesión</button><button class="boton" id="ver-galeria" type="button">Ver la galería</button></div>
+  </div>
+  <div class="p-cuerpo">
+    <section aria-labelledby="p-o">
+      <h2 id="p-o">Tus obras</h2>
+      <ul id="p-lista"></ul>
+      <p class="p-nota"><span id="nota-muestras"></span> <button class="enlace" id="muestras" type="button"></button></p>
+    </section>
+    <section aria-labelledby="p-f">
+      <h2 id="p-f">Tu nombre y tu mensaje</h2>
+      <div class="p-firma">
+        <form id="f-firma" novalidate>
+          <label for="n-artista">Nombre de la artista</label><input id="n-artista" maxlength="60" autocomplete="off">
+          <label for="n-mensaje">Mensaje motivador</label><textarea id="n-mensaje" maxlength="160" rows="3"></textarea>
+          <label for="n-nombre">Nombre de la galería</label><input id="n-nombre" maxlength="22" autocomplete="off" placeholder="matiz">
+          <button class="boton" id="guardar-firma" type="button" disabled>Guardar cambios</button>
+        </form>
+        <div><p class="p-nota">Así queda al pie de la galería</p><div class="firma" id="previa"><p class="mensaje"></p><p class="artista"></p></div></div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<div class="galeria">
+
+<main class="sala" id="sala">
+  <canvas id="luz" aria-hidden="true"></canvas>
+
+  <header id="cab">
+    <h1 id="marca">matiz</h1>
+    <nav>
+      <a href="#info">La obra</a>
+      <a href="#teoria">Sus colores</a>
+      <button class="suave solo-artista" id="editar" type="button">Editar obra</button>
+      <button class="boton solo-artista" id="ir-panel" type="button">Mi panel</button>
+    </nav>
+  </header>
+
+  <section class="lienzo" id="lienzo" aria-label="Obra en la pared">
+    <button class="marco" id="marco" type="button" aria-label="Ver la obra de cerca"><img id="obra" alt=""></button>
+  </section>
+
+  <section class="ficha" id="ficha" aria-live="polite">
+    <h2 id="titulo"></h2>
+    <p id="datos"></p>
+    <p id="frase"></p>
+    <div class="acciones">
+      <button class="flecha" id="antes" type="button" aria-label="Obra anterior"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+      <button class="flecha" id="luego" type="button" aria-label="Obra siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+      <button class="suave" id="cerca" type="button">Ver de cerca</button>
+      <button class="interruptor" id="apagar" type="button" aria-pressed="false">Apagar la sala</button>
+    </div>
+  </section>
+
+  <section class="suelo" aria-label="Elige una obra">
+    <div class="fila" id="fila"></div>
+    <svg class="taburete" id="taburete" viewBox="0 0 190 260" aria-hidden="true"></svg>
+  </section>
+</main>
+
+<section class="info" id="info" aria-labelledby="i-t">
+  <div><h2 id="i-t">Sobre esta obra</h2><p id="i-historia"></p></div>
+  <dl id="i-datos"></dl>
+</section>
+
+<section class="teoria" id="teoria">
+  <div class="ancho">
+    <h2>Los colores de <span id="t-obra"></span></h2>
+    <p class="entrada">Aquí el fondo es gris neutro a propósito: junto a un color, el ojo ve los demás cambiados. Es el fondo correcto para juzgar un tono.</p>
+
+    <div class="rueda">
+      <canvas id="rueda" role="img"></canvas>
+      <div>
+        <h3 id="arm-nombre"></h3>
+        <p id="arm-texto"></p>
+        <p class="nota">Cada punto es un trocito del cuadro. El ángulo es su tono en el círculo de Itten; cuanto más lejos del centro, más saturado.</p>
+      </div>
+    </div>
+
+    <div class="paleta">
+      <h3>La paleta y cuánto ocupa</h3>
+      <div class="cinta" id="cinta" aria-hidden="true"></div>
+      <ul id="colores"></ul>
+    </div>
+
+    <div class="contrastes">
+      <h3>Los siete contrastes de Itten</h3>
+      <dl id="contrastes"></dl>
+    </div>
+
+    <div class="valores">
+      <h3>Estudio de valores</h3>
+      <canvas id="valores" role="img" aria-label="Copia de estudio del cuadro en cinco grises"></canvas>
+      <p>Una copia en cinco grises. Si se entiende sin color, los claros y oscuros sostienen la composición. La obra original no se toca.</p>
+    </div>
+  </div>
+</section>
+
+<section class="reparto" id="reparto" aria-label="Cómo se pinta la sala">
+  <div class="sesenta"><h2>Pared <b>60 %</b></h2><p id="r-muro"></p></div>
+  <div class="treinta"><h2>Mural <b>30 %</b></h2><p id="r-mural"></p></div>
+  <div class="diez"><h2>Acento <b>10 %</b></h2><p id="r-acento"></p></div>
+</section>
+
+<footer class="firma" id="pie">
+  <p class="mensaje"></p>
+  <p class="artista"></p>
+  <button class="enlace solo-artista" id="editar-pie" type="button">Cambiar nombre y mensaje</button>
+  <p class="chico" id="nota-visita"></p>
+  <button class="enlace chico" id="soy-artista" type="button" hidden>Soy la artista</button>
+</footer>
+</div>
+
+<p class="soltar" aria-hidden="true">Suelta la obra y la colgamos</p>
+<input id="archivo" type="file" accept="image/*" multiple hidden>
+
+<!-- La ficha se edita con la sala a la vista: cada cambio se ve al momento -->
+<aside class="editor" id="editor" aria-labelledby="e-t" hidden>
+  <form id="f-ficha" novalidate>
+    <h2 id="e-t" tabindex="-1">Editar obra</h2>
+    <div class="e-campos">
+      <label for="f-titulo">Título</label><input id="f-titulo" maxlength="80" required autocomplete="off">
+      <label for="f-historia">Historia de la obra</label><textarea id="f-historia" maxlength="900" rows="4" placeholder="Qué pintaste, cuándo y por qué"></textarea>
+      <label for="f-tecnica">Técnica</label><input id="f-tecnica" maxlength="60" autocomplete="off" placeholder="Acrílico sobre lienzo">
+      <div class="par">
+        <div><label for="f-anio">Año</label><input id="f-anio" maxlength="12" inputmode="numeric" autocomplete="off"></div>
+        <div><label for="f-medidas">Medidas</label><input id="f-medidas" maxlength="30" autocomplete="off" placeholder="50 × 70 cm"></div>
+      </div>
+      <h3 id="t-arm">Armonía de la sala</h3>
+      <div class="armonias" id="armonias" role="group" aria-labelledby="t-arm"></div>
+      <label for="f-luz">Luz de la lámpara <output id="luz-v" for="f-luz"></output></label>
+      <input id="f-luz" type="range" min="2200" max="7000" step="100" value="4000">
+      <label for="f-estilo">Lenguaje de la sala</label>
+      <select id="f-estilo">
+        <option value="">Automático, según la obra</option><option value="gestual">Pincelada</option><option value="geometrico">Geometría</option><option value="acuarela">Acuarela</option><option value="recorte">Papel recortado</option><option value="nocturno">Noche</option>
+      </select>
+      <button class="suave borrar" id="borrar" type="button">Quitar esta obra</button>
+    </div>
+    <div class="e-pie"><button class="boton" id="guardar" type="button">Guardar obra</button><button class="suave" id="cancelar" type="button">Cancelar</button></div>
+  </form>
+</aside>
+
+<dialog id="d-cerca" aria-label="Obra de cerca">
+  <div id="lupa"><img id="cerca-img" alt=""></div>
+  <div class="barra"><button class="suave" id="zoom" type="button">Tamaño real</button><button class="suave" id="cerrar" type="button">Volver a la sala</button></div>
+</dialog>
+
+<!-- Entrada privada, solo en la web abierta -->
+<dialog id="d-entrar" aria-labelledby="en-t">
+  <form id="f-entrar" novalidate>
+    <h2 id="en-t">Entrar al panel</h2>
+    <label for="en-correo">Correo</label><input id="en-correo" type="email" autocomplete="username" required>
+    <label for="en-clave">Contraseña</label><input id="en-clave" type="password" autocomplete="current-password" required>
+    <p id="en-fallo" role="alert"></p>
+    <div class="e-pie"><button class="boton" id="en-si" type="submit">Entrar</button><button class="suave" id="en-no" type="button">Volver a la galería</button></div>
+  </form>
+</dialog>
+
+<p id="aviso" role="status"></p>
+
+<script src="muestras.js"></script>
+<script src="config.js"></script>
+<script src="almacen.js"></script>
+<script src="color.js"></script>
+<script src="sala.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
