@@ -107,26 +107,15 @@ const Color = (() => {
 
   function analizar(img) {
     const peq = lienzo(img, 128), v = pixeles(peq), n = v.length / 3, W = peq.width, H = peq.height;
-    const paleta = agrupar(v), hist = new Array(72).fill(0), fam = new Array(12).fill(0), Ls = [], Cs = []; let total = 0, neutro = 0, cal = 0, fri = 0, bL = 0, bn = 0;
-    const puntos = [];
+    const paleta = agrupar(v), hist = new Array(72).fill(0), Ls = [], Cs = []; let total = 0, neutro = 0, bL = 0, bn = 0;
     for (let i = 0; i < n; i++) {
       const L = v[i * 3], C = Math.hypot(v[i * 3 + 1], v[i * 3 + 2]); Ls.push(L); Cs.push(C); const x = i % W, y = i / W | 0;
       if (x < W * .05 || x > W * .95 || y < H * .05 || y > H * .95) { bL += L; bn++; }
       const g = aItten(tono(v[i * 3 + 1], v[i * 3 + 2]));
-      if (C > .04) { hist[Math.floor(g / 5) % 72] += C; fam[Math.round(g / 30) % 12] += C; total += C; (g < 165 || g > 345) ? cal += C : fri += C; } else neutro++;
-      if (i % Math.ceil(n / 2200) === 0) puntos.push([g, C, L, tono(v[i * 3 + 1], v[i * 3 + 2])]);
+      if (C > .04) { hist[Math.floor(g / 5) % 72] += C; total += C; } else neutro++;
     }
-    const orden = a => [...a].sort((p, q) => p - q), oL = orden(Ls), oC = orden(Cs), pc = (a, p) => a[Math.min(n - 1, Math.floor(p * n))];
     const croma = total / n > .012 ? total : 0, armonia = detectar(hist, croma);
-    const F = fam.map(x => croma ? x / total : 0), ent = -F.reduce((s, p) => s + (p > 0 ? p * Math.log(p) : 0), 0) / Math.log(12);
-    const areas = paleta.map(p => p.area), sA = areas.reduce((a, b) => a + b, 0), eA = -areas.reduce((s, a) => s + a / sA * Math.log(a / sA), 0) / Math.log(Math.max(2, areas.length));
     const med = Cs.reduce((a, b) => a + b, 0) / n, pn = neutro / n;
-    // Los siete contrastes de Itten, de 0 a 1, medidos píxel a píxel
-    const contrastes = {
-      tono: lim(ent * 1.25), luz: lim((pc(oL, .97) - pc(oL, .03)) / .82), temp: croma ? 2 * Math.min(cal, fri) / (cal + fri) : 0,
-      comp: croma ? lim([0, 1, 2, 3, 4, 5].reduce((s, i) => s + Math.min(F[i], F[i + 6]) + .5 * Math.min(F[i], F[(i + 5) % 12]) + .5 * Math.min(F[i], F[(i + 7) % 12]), 0) * 2) : 0,
-      simul: lim(4 * pn * (1 - pn) * lim(pc(oC, .9) / .15)), calidad: lim((pc(oC, .97) - pc(oC, .05)) / .22), cantidad: lim((1 - eA) * 2.6)
-    };
     // Textura y trazo, para saber con qué lenguaje se viste la sala
     const gr = lienzo(img, 360), q = pixeles(gr), w = gr.width, h = gr.height; let plano = 0, tot = 0, bordes = 0; const ori = new Array(18).fill(0);
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = (y * w + x) * 3, gx = q[i + 3] - q[i - 3], gy = q[i + w * 3] - q[i - w * 3], m = Math.hypot(gx, gy, q[i + 4] - q[i - 2], q[i + 5] - q[i - 1], q[i + w * 3 + 1] - q[i - w * 3 + 1], q[i + w * 3 + 2] - q[i - w * 3 + 2]); tot++; if (m < .022) plano++; if (Math.hypot(gx, gy) > .1) { bordes++; ori[Math.floor(((Math.atan2(gy, gx) + Math.PI) % Math.PI) / Math.PI * 18 + .5) % 18]++; } }
@@ -136,7 +125,7 @@ const Color = (() => {
     const luz = new Float32Array(48), cu = new Array(16).fill(0), dd = peq.getContext('2d').getImageData(0, 0, W, H).data;
     for (let i = 0; i < n; i++) { const k = Math.min(3, (i / W | 0) / H * 4 | 0) * 4 + Math.min(3, (i % W) / W * 4 | 0); cu[k]++; for (let j = 0; j < 3; j++) luz[k * 3 + j] += lin(dd[i * 4 + j] / 255); }
     for (let k = 0; k < 16; k++) for (let j = 0; j < 3; j++) luz[k * 3 + j] /= cu[k] || 1;
-    return { paleta, armonia, contrastes, rasgos, estilo, luz, puntos, hist, borde: bL / bn, neutro: pn, peq, medio: gr };
+    return { paleta, armonia, rasgos, estilo, luz, hist, borde: bL / bn, neutro: pn, peq, medio: gr };
   }
 
   // ---- La sala: 60 % pared, 30 % mural, 10 % acento ----

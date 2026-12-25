@@ -3,7 +3,6 @@
   const $ = id => document.getElementById(id), raiz = document.documentElement, quieto = matchMedia('(prefers-reduced-motion: reduce)');
   const estado = { obras: [], guardadas: [], ajustes: {}, i: -1, apagada: false, tema: null, lleva: false, vista: 'galeria', ed: null, volver: false };
   const cache = new Map();                       // id → { img, an, tex }
-  const pct = x => Math.round(x * 100) + ' %', num = (x, d = 2) => x.toFixed(d).replace('.', ',');
   const recordar = (k, v) => { try { v === undefined ? 0 : localStorage.setItem('galeria.' + k, v); return localStorage.getItem('galeria.' + k); } catch { return null; } };
   const nodo = (etq, txt, cls) => { const e = document.createElement(etq); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
   let avisoT; const avisar = (t, fijo) => { const a = $('aviso'); a.textContent = t; a.classList.add('ver'); clearTimeout(avisoT); if (!fijo) avisoT = setTimeout(() => a.classList.remove('ver'), 4200); };
@@ -74,33 +73,6 @@
     $('i-datos').replaceChildren(...filas.map(([a, b]) => { const f = nodo('div'); f.append(nodo('dt', a), nodo('dd', b)); return f; }), (() => { const f = nodo('div'); f.append(nodo('dt', 'Colores'), col); return f; })());
   }
 
-  // ---------- taller de color ----------
-  const CONTRASTES = [['tono', 'De tono', 'Cuántos colores distintos conviven.'], ['luz', 'Claroscuro', 'Distancia entre lo más claro y lo más oscuro.'], ['temp', 'Cálido y frío', 'Equilibrio entre tonos cálidos y fríos.'], ['comp', 'De complementarios', 'Color que tiene a su opuesto dentro del cuadro.'], ['simul', 'Simultáneo', 'Neutros junto a color vivo, que el ojo tiñe del opuesto.'], ['calidad', 'De saturación', 'Tonos puros junto a tonos apagados.'], ['cantidad', 'De cantidad', 'Superficies grandes frente a toques pequeños.']];
-  function pintarTeoria(o, { an }) {
-    $('t-obra').textContent = o.titulo; const A = an.armonia; $('arm-nombre').textContent = A.id === 'acroma' ? 'Acromática' : A.nombre;
-    $('arm-texto').textContent = A.id === 'acroma' ? 'Casi no hay color saturado, así que la sala se queda en neutros.' : `El ${pct(A.ajuste)} del color del cuadro cae dentro de este esquema${A.ajuste < .8 ? ', así que es una aproximación' : ''}.`;
-    const suma = an.paleta.reduce((s, c) => s + c.area, 0);
-    $('cinta').replaceChildren(...an.paleta.map(c => { const i = nodo('i'); i.style.cssText = `flex:${c.area / suma} 1 0;background:${c.hex}`; return i; }));
-    $('colores').replaceChildren(...an.paleta.map(c => { const li = nodo('li'), b = nodo('button'), i = nodo('i'), s = nodo('span'); b.type = 'button'; b.title = 'Copiar ' + c.hex; b.onclick = () => navigator.clipboard?.writeText(c.hex).then(() => avisar(c.hex + ' copiado'), () => avisar(c.hex)); i.style.background = c.hex; s.append(nodo('b', c.nombre), nodo('small', `${pct(c.area / suma)}, ${c.hex}`), nodo('br'), nodo('small', `L ${num(c.L)}  C ${num(c.C)}  H ${Math.round(c.h)}°`)); b.append(i, s); li.append(b); return li; }));
-    $('contrastes').replaceChildren(...CONTRASTES.map(([k, n, t]) => { const v = an.contrastes[k], f = nodo('div'), i = nodo('i'), b = nodo('b'); b.style.width = v * 100 + '%'; i.append(b); f.append(nodo('dt', n), nodo('dd', Math.round(v * 100)), i, nodo('p', t)); return f; }));
-    // cinco valores: se ordena por claridad y se reduce a cinco grises
-    const m = an.medio, c = $('valores'), g = c.getContext('2d', { willReadFrequently: true }); c.width = m.width; c.height = m.height; g.filter = 'blur(1.6px)'; g.drawImage(m, 0, 0); g.filter = 'none'; const I = g.getImageData(0, 0, c.width, c.height), D = I.data; for (let i = 0; i < D.length; i += 4) { const Y = .2126 * (D[i] / 255) ** 2.2 + .7152 * (D[i + 1] / 255) ** 2.2 + .0722 * (D[i + 2] / 255) ** 2.2, v = Math.min(4, Math.cbrt(Y) * 5 | 0); D[i] = D[i + 1] = D[i + 2] = [22, 78, 128, 184, 244][v]; } g.putImageData(I, 0, 0);
-    pintarRueda(an);
-  }
-  function pintarRueda(an) {
-    const c = $('rueda'), T = c.clientWidth || 380, k = Math.min(2, devicePixelRatio || 1); c.width = c.height = T * k; const g = c.getContext('2d'), R = T / 2, r1 = R * .97, r0 = R * .8, rad = a => (a - 90) * Math.PI / 180; g.scale(k, k); g.translate(R, R);
-    Color.ITTEN.forEach((t, i) => { g.beginPath(); g.arc(0, 0, r1, rad(i * 30 - 15), rad(i * 30 + 15)); g.arc(0, 0, r0, rad(i * 30 + 15), rad(i * 30 - 15), true); g.closePath(); g.fillStyle = t.hex; g.fill(); });
-    const A = an.armonia, e = Color.ESQUEMAS[A.id]; if (e) for (const a of e.ang) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r0 - 4, rad(A.giro + a - e.sem), rad(A.giro + a + e.sem)); g.closePath(); g.fillStyle = '#f1f1f1'; g.fill(); }
-    for (const [a, C, L, h] of an.puntos) { const r = Math.min(1, C / .2) * (r0 - 10), q = rad(a); g.beginPath(); g.arc(Math.cos(q) * r, Math.sin(q) * r, Math.max(1.6, T / 190), 0, 7); g.fillStyle = `oklch(${L} ${C} ${h})`; g.fill(); }
-    for (const p of an.paleta.filter(p => p.C > .04)) { const q = rad(p.g), r = Math.min(1, p.C / .2) * (r0 - 10), s = 6 + Math.sqrt(p.area) * T * .05; g.beginPath(); g.arc(Math.cos(q) * r, Math.sin(q) * r, s, 0, 7); g.fillStyle = p.hex; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#1c1c1c'; g.stroke(); }
-    c.setAttribute('aria-label', `Círculo cromático de Itten con los colores del cuadro. Armonía ${A.nombre.toLowerCase()}.`);
-  }
-  function pintarReparto(t, an) {
-    const ct = (a, b) => num(Color.contraste(a, b), 1), modo = t.modo === 'auto';
-    $('r-muro').textContent = t.dom.C ? `El tono que más pesa en el cuadro, ${Color.familia(t.dom.g).nombre}, con la saturación rebajada de ${num(t.dom.C)} a ${num(t.muro.C)}. Así la pared acompaña y el cuadro queda como lo más vivo. El texto contrasta ${ct(t.tinta, t.muro)} a 1.` : `El cuadro casi no tiene color, así que la pared es un neutro. El texto contrasta ${ct(t.tinta, t.muro)} a 1.`;
-    const n = Color.familia(t.g[1]).nombre, o = Math.round(Color.dist(t.g[0], t.g[1])); $('r-mural').textContent = o < 12 ? `El mismo ${n}, en otra claridad.` : `${n[0].toUpperCase() + n.slice(1)}, a ${o}° de la pared en el círculo${modo && t.propio2 ? ' y tomado del propio cuadro' : ''}.`;
-    $('r-acento').textContent = `${t.acento.hex}. Botones y detalles.`;
-  }
   function pintarTaburete(an) {
     const p = [...an.paleta].sort((a, b) => b.C - a.C).slice(0, 5); while (p.length < 5) p.push(p[p.length - 1]); const V = [[58, 14, -17], [77, 2, -7], [95, 10, 2], [112, 0, 10], [131, 18, 19]];
     $('taburete').innerHTML = `<ellipse cx="102" cy="252" rx="82" ry="9" fill="#000" opacity=".28"/><g stroke-linecap="round" fill="none"><path d="M56 158 38 250M134 158l18 92" stroke="#6d4a2c" stroke-width="10"/><path d="M95 160v88" stroke="#523519" stroke-width="9"/><path d="M48 208h94" stroke="#7c5634" stroke-width="7"/></g>
@@ -113,9 +85,9 @@
   function pintarFila() {
     const mini = ar => { const h = Math.min(122, Math.sqrt(11800 / ar)), w = Math.min(138, h * ar); return [w, w / ar]; };
     const items = estado.obras.map((o, i) => { const b = nodo('button'), a = nodo('span', null, 'apoyo'), im = nodo('img'); b.type = 'button'; b.dataset.i = i; im.alt = ''; im.draggable = false; const poner = () => { const [w, h] = mini(im.naturalWidth / im.naturalHeight); im.style.width = w + 'px'; im.style.height = h + 'px'; }; im.onload = poner; im.src = o.muestra ? o.src : Almacen.vista(o); im.onerror = () => { im.onerror = null; if (o.mini) im.src = Almacen.web ? Almacen.url(o.archivo) : o.src || '/_blob/' + o.archivo; }; im.style.width = im.style.height = '96px'; if (im.complete && im.naturalWidth) poner(); a.append(im); b.append(a, nodo('span', o.titulo, 'rotulo')); return b; });
-    $('fila').replaceChildren(...items); marcar();
+    $('fila').replaceChildren(...items); Salon.obras(estado.obras.map(o => ({ titulo: o.titulo, src: o.muestra ? o.src : Almacen.vista(o) })), i => colgar(i)); marcar();
   }
-  function marcar() { document.querySelectorAll('#fila [data-i]').forEach(b => { const si = +b.dataset.i === estado.i; b.setAttribute('aria-current', si); b.setAttribute('aria-label', estado.obras[b.dataset.i].titulo + (si ? ', en la pared' : '')); }); }
+  function marcar() { document.querySelectorAll('#fila [data-i]').forEach(b => { const si = +b.dataset.i === estado.i; b.setAttribute('aria-current', si); b.setAttribute('aria-label', estado.obras[b.dataset.i].titulo + (si ? ', en la pared' : '')); }); Salon.marcar(estado.i); }
   const miniDe = i => document.querySelector(`#fila [data-i="${i}"] img`);
 
   // ---------- colgar una obra ----------
@@ -132,12 +104,12 @@
     }
     if (anima && m0?.width) { const r = im.getBoundingClientRect(), dx = m0.left + m0.width / 2 - r.left - r.width / 2, dy = m0.top + m0.height / 2 - r.top - r.height / 2; $('lienzo').style.zIndex = 5;
       marco.animate([{ transform: `translate(${dx}px,${dy}px) scale(${m0.width / r.width}) rotate(-2deg)` }, { transform: 'rotate(1.1deg)', offset: .78 }, { transform: 'none' }], { duration: 880, easing: 'cubic-bezier(.3,.7,.2,1)' }).finished.finally(() => { $('lienzo').style.zIndex = ''; }); }
-    pintarFicha(o, d, ya); pintarInfo(o, d); pintarTeoria(o, d); pintarTaburete(d.an); recordar('ultima', o.id);
+    pintarFicha(o, d, ya); pintarInfo(o, d); Salon.colgar(o, d.ar, { ya }); pintarTaburete(d.an); recordar('ultima', o.id);
   }
   // Viste la página y pinta la sala con la ambientación de la obra
   const LUZ = 4000;
   function ambientar(o, d, { espera = 0, ya = false } = {}) {
-    const t = estado.tema = Color.sala(d.an, o.armonia || 'auto', o.estilo || d.an.estilo); vestir(t); Sala.temperatura(Color.kelvin(o.luz || LUZ)); medirSala(); pintarReparto(t, d.an);
+    const t = estado.tema = Color.sala(d.an, o.armonia || 'auto', o.estilo || d.an.estilo); vestir(t); Sala.temperatura(Color.kelvin(o.luz || LUZ)); medirSala();
     if (Sala.activo) Sala.colgar(Sala.escena(t, d.an, d.tex, rectMarco(), d.sem), { espera, ya });
   }
   const tonosDe = (o, d) => { const t = Color.sala(d.an, o.armonia || 'auto', o.estilo || d.an.estilo); return [t.muro.hex, t.mural.hex, t.acento.hex]; };
@@ -153,7 +125,7 @@
     if (i < 0) { if (estado.ed) cerrarEditor(); colgar(Math.max(0, Math.min(era, lista.length - 1))); }
     else if (fich(act) !== f0 && !estado.ed) refrescar(act);
   }
-  function refrescar(o) { const d = cache.get(o.id); if (!d) return; pintarFicha(o, d, true); pintarInfo(o, d); $('t-obra').textContent = o.titulo; ambientar(o, d, { ya: true }); }
+  function refrescar(o) { const d = cache.get(o.id); if (!d) return; pintarFicha(o, d, true); pintarInfo(o, d); Salon.colgar(o, d.ar, { ya: true }); ambientar(o, d, { ya: true }); }
   const porque = (e, si) => Almacen.web && e?.code === 'upstream_auth' ? 'Tu sesión ha terminado. Entra otra vez desde el pie de la página.' : ({ unsupported_type: e?.message, too_large: 'Pesa más de 32 MB. Expórtala un poco más ligera.', quota_or_state: 'La galería está llena. Quita alguna obra para hacer sitio.', quota_exceeded: 'La galería está llena. Quita alguna obra para hacer sitio.', upstream_auth: 'Vuelve a entrar en claude.ai y prueba otra vez.', rate_limited: 'Demasiado rápido. Espera un momento y prueba otra vez.' })[e?.code] || si;
 
   // ---------- subir obras ----------
@@ -178,7 +150,7 @@
   // ---------- editor: la sala cambia mientras se escribe ----------
   const TEXTOS = ['titulo', 'historia', 'tecnica', 'anio', 'medidas', 'estilo'];
   const leer = () => ({ ...Object.fromEntries(TEXTOS.map(k => [k, $('f-' + k).value.trim()])), armonia: estado.ed.armonia, luz: +$('f-luz').value === LUZ ? '' : +$('f-luz').value });
-  const quietos = si => { for (const e of ['cab', 'ficha', 'fila', 'marco', 'info']) $(e).inert = si; };
+  const quietos = si => { for (const e of ['cab', 'ficha', 'fila', 'marco', 'info', 'salon']) $(e).inert = si; };
   const verLuz = () => { const K = +$('f-luz').value; $('luz-v').textContent = K + ' K'; $('f-luz').setAttribute('aria-valuetext', `${K} kelvin, ${K < 3300 ? 'cálida' : K < 5300 ? 'neutra' : 'fría'}`); };
   function abrirEditor() {
     const o = estado.obras[estado.i], d = o && cache.get(o.id); if (!d || o.muestra || !estado.lleva || estado.ed || $('d-cerca').open) return;
@@ -188,7 +160,7 @@
   function cerrarEditor() { estado.ed = null; raiz.classList.remove('editando'); $('editor').hidden = true; quietos(false); medirSala(); if (estado.volver) { estado.volver = false; ver('panel'); } }
   function probar(e) {
     const o = estado.obras[estado.i], d = cache.get(o?.id); if (!estado.ed || !d) return; const b = { ...o, ...leer() }, k = e?.target?.id; if (k === 'f-luz') { verLuz(); Sala.temperatura(Color.kelvin(b.luz || LUZ)); return; }
-    b.titulo ||= 'Sin título'; pintarFicha(b, d, true); pintarInfo(b, d); if (k === 'f-estilo' || !k) { pintarArmonias(d.an, b.estilo || d.an.estilo); ambientar(b, d); }
+    b.titulo ||= 'Sin título'; pintarFicha(b, d, true); pintarInfo(b, d); Salon.colgar(b, d.ar, { ya: true }); if (k === 'f-estilo' || !k) { pintarArmonias(d.an, b.estilo || d.an.estilo); ambientar(b, d); }
   }
   $('f-ficha').oninput = probar; $('armonias').onclick = e => { const b = e.target.closest('button'); if (b) { estado.ed.armonia = b.dataset.modo === 'auto' ? '' : b.dataset.modo; probar(); $('armonias').querySelector(`[data-modo=${b.dataset.modo}]`).focus(); } };
   const cancelar = () => { const o = estado.obras[estado.i]; if (!estado.ed) return; if (o) refrescar(o); cerrarEditor(); };
@@ -206,7 +178,7 @@
   // ---------- panel de la artista ----------
   function ver(v) {
     const antes = estado.vista; estado.vista = v === 'panel' && estado.lleva ? 'panel' : 'galeria'; raiz.dataset.vista = estado.vista; if (estado.lleva) recordar('vista', estado.vista); scrollTo({ top: 0, behavior: 'instant' });
-    if (estado.vista === 'panel') return pintarPanel(); if (antes === 'galeria') return; const o = estado.obras[estado.i], d = o && cache.get(o.id); if (d) { refrescar(o); pintarRueda(d.an); }
+    if (estado.vista === 'panel') return pintarPanel(); if (antes === 'galeria') return; const o = estado.obras[estado.i], d = o && cache.get(o.id); if (d) refrescar(o); Salon.medir();
   }
   function pintarPanel() {
     const hay = estado.obras.filter(o => o.muestra).length, mias = estado.obras.filter(o => !o.muestra); $('muestras').textContent = hay ? 'Quitar las muestras' : 'Volver a poner las muestras'; $('nota-muestras').textContent = hay ? `Hay ${hay} cuadros de muestra en la galería, pintados por programa.` : 'La galería enseña solo tus obras.'; $('muestras').hidden = !mias.length;
@@ -230,7 +202,7 @@
   // ---------- gestos ----------
   const mover = d => colgar((estado.i + d + estado.obras.length) % estado.obras.length);
   $('fila').onclick = e => { const b = e.target.closest('[data-i]'); if (b) colgar(+b.dataset.i); }; $('antes').onclick = () => mover(-1); $('luego').onclick = () => mover(1);
-  addEventListener('keydown', e => { if (estado.vista !== 'galeria' || estado.ed || $('d-cerca').open || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return; if (e.key === 'ArrowLeft') { e.preventDefault(); mover(-1); } if (e.key === 'ArrowRight') { e.preventDefault(); mover(1); } });
+  addEventListener('keydown', e => { if (estado.vista !== 'galeria' || estado.ed || $('d-cerca').open || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('#salon')) return; if (e.key === 'ArrowLeft') { e.preventDefault(); mover(-1); } if (e.key === 'ArrowRight') { e.preventDefault(); mover(1); } });
   $('apagar').onclick = () => { estado.apagada = !estado.apagada; $('apagar').setAttribute('aria-pressed', estado.apagada); $('apagar').textContent = estado.apagada ? 'Encender la sala' : 'Apagar la sala'; Sala.encender(!estado.apagada); vestir(estado.tema); };
   $('sala').addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const r = $('sala').getBoundingClientRect(), [x, y, w, h] = rectMarco(); Sala.mirar(e.clientX - r.left - x - w / 2, Math.min(0, e.clientY - r.top - y - h / 2 - 200) + 200); }); $('sala').addEventListener('pointerleave', () => Sala.mirar(0, 0));
   $('archivo').onchange = e => { subir(e.target.files); e.target.value = ''; };
@@ -256,7 +228,7 @@
   // ---------- abrir la galería ----------
   function permiso(si) { estado.lleva = si; raiz.classList.toggle('lleva', si); recordar('lleva', si ? '1' : ''); if (Almacen.web) { $('soy-artista').hidden = si; $('salir').hidden = !si; } if (!si && estado.ed) { estado.volver = false; cancelar(); } $('nota-guardado').textContent = Almacen.web ? 'Las visitas no ven este panel ni pueden cambiar nada. Lo que guardas aparece en la web para todo el mundo.' : Almacen.nube ? 'Las visitas no ven este panel ni pueden cambiar nada. Lo que guardas aparece en todos tus dispositivos.' : 'Aquí las obras se guardan solo en este navegador. Conserva siempre tus originales.'; if (!si && estado.vista === 'panel') ver('galeria'); }
   (async () => {
-    raiz.classList.add('abriendo'); $('archivo').accept = Almacen.tipos; Sala.init($('luz')); Sala.temperatura(Color.kelvin(LUZ)); if (recordar('lleva') === '1' && recordar('vista') !== 'galeria') raiz.dataset.vista = estado.vista = 'panel';
+    raiz.classList.add('abriendo'); $('archivo').accept = Almacen.tipos; Sala.init($('luz')); Salon.iniciar({ quieto, verLaObra: () => estado.lleva }); Sala.temperatura(Color.kelvin(LUZ)); if (recordar('lleva') === '1' && recordar('vista') !== 'galeria') raiz.dataset.vista = estado.vista = 'panel';
     let abierta = false; const llegadas = new Set(), cartel = setTimeout(() => avisar('Abriendo la galería…', true), 700);
     await new Promise(listo => {
       const llega = q => { llegadas.add(q); if (abierta) fusionar(); else if (llegadas.size > 2) listo(); };
@@ -273,6 +245,6 @@
       if (d?.apagada && !estado.apagada) $('apagar').click(); if (d?.firma) { for (const k of FIRMA) $('n-' + k).value = d.firma[k] ?? ''; $('f-firma').oninput(); }
       const i = d?.ed ? estado.obras.findIndex(o => o.id === d.ed.id) : -1; if (i >= 0) { await colgar(i, { ya: true }); ver('galeria'); estado.volver = !!d.ed.volver; abrirEditor(); if (estado.ed) { for (const k of TEXTOS) $('f-' + k).value = d.ed.v[k] ?? ''; estado.ed.armonia = d.ed.v.armonia || ''; $('f-luz').value = d.ed.v.luz || LUZ; verLuz(); probar(); } }
     });
-    let t; new ResizeObserver(() => { medirSala(); clearTimeout(t); t = setTimeout(() => { const o = estado.obras[estado.i], d = o && cache.get(o.id); if (d) pintarRueda(d.an); }, 160); }).observe($('sala')); document.fonts?.ready.then(medirSala); for (const f of ['Knewave', '700 1em Unbounded', '700 1em Gwendolyn', '"Lilita One"', '900 1em "Elsie Swash Caps"']) document.fonts?.load(/1em/.test(f) ? f.replace('1em', '40px') : '40px ' + f).catch(() => { });
+    new ResizeObserver(medirSala).observe($('sala')); document.fonts?.ready.then(medirSala); for (const f of ['Knewave', '700 1em Unbounded', '700 1em Gwendolyn', '"Lilita One"', '900 1em "Elsie Swash Caps"']) document.fonts?.load(/1em/.test(f) ? f.replace('1em', '40px') : '40px ' + f).catch(() => { });
   })();
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Matiz, galería viva</title>
-<meta name="claude:search" content="Galería de arte interactiva donde cada cuadro cambia el estilo de toda la página: pared, mural, luz, suelo y tipografía salen de sus colores. Las visitas eligen una obra y leen debajo su historia, sus datos y su teoría del color. La artista tiene un panel propio para subir obras, escribir su ficha, elegir la armonía y la luz de cada sala y editar su nombre y su mensaje. También: museo virtual, portafolio de artista, sala de exposiciones.">
+<meta name="claude:search" content="Galería de arte interactiva donde cada cuadro cambia el estilo de toda la página: pared, mural, luz, suelo y tipografía salen de sus colores. Las visitas eligen una obra y leen debajo su historia y sus datos. Un showroom en carrusel enseña la obra elegida, a escala real, en una sala, una oficina, un comedor y un lobby. La artista tiene un panel propio para subir obras, escribir su ficha, elegir la armonía y la luz de cada sala y editar su nombre y su mensaje. También: museo virtual, portafolio de artista, sala de exposiciones.">
 <meta name="description" content="Una galería donde cada cuadro ilumina y pinta la sala con sus propios colores.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -49,7 +49,7 @@
     <h1 id="marca">matiz</h1>
     <nav>
       <a href="#info">La obra</a>
-      <a href="#teoria">Sus colores</a>
+      <a href="#salon">Showroom</a>
       <button class="suave solo-artista" id="editar" type="button">Editar obra</button>
       <button class="boton solo-artista" id="ir-panel" type="button">Mi panel</button>
     </nav>
@@ -82,43 +82,18 @@
   <dl id="i-datos"></dl>
 </section>
 
-<section class="teoria" id="teoria">
-  <div class="ancho">
-    <h2>Los colores de <span id="t-obra"></span></h2>
-    <p class="entrada">Aquí el fondo es gris neutro a propósito: junto a un color, el ojo ve los demás cambiados. Es el fondo correcto para juzgar un tono.</p>
-
-    <div class="rueda">
-      <canvas id="rueda" role="img"></canvas>
-      <div>
-        <h3 id="arm-nombre"></h3>
-        <p id="arm-texto"></p>
-        <p class="nota">Cada punto es un trocito del cuadro. El ángulo es su tono en el círculo de Itten; cuanto más lejos del centro, más saturado.</p>
-      </div>
-    </div>
-
-    <div class="paleta">
-      <h3>La paleta y cuánto ocupa</h3>
-      <div class="cinta" id="cinta" aria-hidden="true"></div>
-      <ul id="colores"></ul>
-    </div>
-
-    <div class="contrastes">
-      <h3>Los siete contrastes de Itten</h3>
-      <dl id="contrastes"></dl>
-    </div>
-
-    <div class="valores">
-      <h3>Estudio de valores</h3>
-      <canvas id="valores" role="img" aria-label="Copia de estudio del cuadro en cinco grises"></canvas>
-      <p>Una copia en cinco grises. Si se entiende sin color, los claros y oscuros sostienen la composición. La obra original no se toca.</p>
-    </div>
+<!-- Showroom: los ambientes son fijos y solo cambia la obra elegida -->
+<section class="salon" id="salon" aria-labelledby="s-t">
+  <div class="s-cab"><h2 id="s-t">Showroom</h2><p id="s-medida" aria-live="polite"></p></div>
+  <div class="s-escenario">
+    <div class="carrusel" id="carrusel" tabindex="0" role="region" aria-label="La obra en distintos espacios"></div>
+    <button class="flecha" id="s-antes" type="button" aria-label="Espacio anterior"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+    <button class="flecha" id="s-luego" type="button" aria-label="Espacio siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
   </div>
-</section>
-
-<section class="reparto" id="reparto" aria-label="Cómo se pinta la sala">
-  <div class="sesenta"><h2>Pared <b>60 %</b></h2><p id="r-muro"></p></div>
-  <div class="treinta"><h2>Mural <b>30 %</b></h2><p id="r-mural"></p></div>
-  <div class="diez"><h2>Acento <b>10 %</b></h2><p id="r-acento"></p></div>
+  <div class="s-mandos">
+    <div class="s-espacios" id="s-espacios" role="group" aria-label="Elige el espacio"></div>
+    <div class="s-obras" id="s-obras" role="group" aria-label="Elige la obra"></div>
+  </div>
 </section>
 
 <footer class="firma" id="pie">
@@ -182,6 +157,8 @@
 <script src="almacen.js"></script>
 <script src="color.js"></script>
 <script src="sala.js"></script>
+<script src="ambientes/luces.js"></script>
+<script src="salon.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
